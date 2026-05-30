@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { box-sizing: border-box; }
+  body {
+    background: #080B0F;
+    color: #E2EDF5;
+    font-family: 'DM Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #0D1117; }
+  ::-webkit-scrollbar-thumb { background: #1E2A36; border-radius: 2px; }
+}
+
+@layer components {
+  .glow-accent { box-shadow: 0 0 20px rgba(0, 212, 255, 0.15); }
+  .glow-danger { box-shadow: 0 0 20px rgba(255, 59, 59, 0.2); }
+  .glow-success { box-shadow: 0 0 20px rgba(0, 255, 135, 0.15); }
+  .glow-warn { box-shadow: 0 0 20px rgba(255, 107, 53, 0.2); }
+
+  .agent-card {
+    @apply bg-panel border border-border rounded-lg p-4 animate-slide-in;
+  }
+
+  .status-dot {
+    @apply w-2 h-2 rounded-full;
+  }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  .scan-line {
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 212, 255, 0.015) 2px,
+      rgba(0, 212, 255, 0.015) 4px
+    );
+  }
+}
+
+/* Blinking cursor for active agents */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.cursor-blink::after {
+  content: '▋';
+  animation: blink 1s step-end infinite;
+  color: #00D4FF;
+  margin-left: 2px;
+}
+
+/* Live pulse ring */
+@keyframes ring-pulse {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+.ring-pulse::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  animation: ring-pulse 1.5s ease-out infinite;
+}
