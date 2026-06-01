@@ -1,0 +1,133 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@layer base {
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #060810;
+    color: #CBD5E1;
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    font-size: 13px;
+  }
+
+  ::-webkit-scrollbar { width: 3px; height: 3px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: #334155; }
+}
+
+@layer components {
+  /* Glass card */
+  .glass {
+    background: rgba(15, 20, 35, 0.85);
+    border: 1px solid rgba(255,255,255,0.06);
+    backdrop-filter: blur(12px);
+  }
+
+  .glass-hover:hover {
+    background: rgba(20, 28, 48, 0.9);
+    border-color: rgba(255,255,255,0.1);
+  }
+
+  /* Severity badges */
+  .badge-critical {
+    background: rgba(239,68,68,0.12);
+    color: #F87171;
+    border: 1px solid rgba(239,68,68,0.25);
+  }
+  .badge-high {
+    background: rgba(249,115,22,0.12);
+    color: #FB923C;
+    border: 1px solid rgba(249,115,22,0.25);
+  }
+  .badge-medium {
+    background: rgba(234,179,8,0.12);
+    color: #FACC15;
+    border: 1px solid rgba(234,179,8,0.25);
+  }
+  .badge-low {
+    background: rgba(34,197,94,0.12);
+    color: #4ADE80;
+    border: 1px solid rgba(34,197,94,0.25);
+  }
+
+  /* Glows */
+  .glow-blue  { box-shadow: 0 0 24px rgba(59,130,246,0.12); }
+  .glow-red   { box-shadow: 0 0 24px rgba(239,68,68,0.15); }
+  .glow-green { box-shadow: 0 0 24px rgba(34,197,94,0.12); }
+  .glow-amber { box-shadow: 0 0 24px rgba(249,115,22,0.15); }
+
+  /* Mono text */
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* Subtle grid background */
+  .grid-bg {
+    background-image:
+      linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  /* Agent color pills */
+  .agent-triage     { background: rgba(139,92,246,0.15); color: #A78BFA; border: 1px solid rgba(139,92,246,0.3); }
+  .agent-diagnosis  { background: rgba(59,130,246,0.15); color: #60A5FA; border: 1px solid rgba(59,130,246,0.3); }
+  .agent-impact     { background: rgba(234,179,8,0.15);  color: #FCD34D; border: 1px solid rgba(234,179,8,0.3); }
+  .agent-resolution { background: rgba(20,184,166,0.15); color: #2DD4BF; border: 1px solid rgba(20,184,166,0.3); }
+  .agent-escalation { background: rgba(249,115,22,0.15); color: #FB923C; border: 1px solid rgba(249,115,22,0.3); }
+  .agent-post_mortem{ background: rgba(34,197,94,0.15);  color: #4ADE80; border: 1px solid rgba(34,197,94,0.3); }
+  .agent-human      { background: rgba(236,72,153,0.15); color: #F472B6; border: 1px solid rgba(236,72,153,0.3); }
+  .agent-system     { background: rgba(100,116,139,0.15);color: #94A3B8; border: 1px solid rgba(100,116,139,0.3); }
+}
+
+/* Animations */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideRight {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes pulse-ring {
+  0%   { transform: scale(1);   opacity: 0.8; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+.animate-fadeup   { animation: fadeUp 0.35s ease-out both; }
+.animate-slideright { animation: slideRight 0.3s ease-out both; }
+
+.skeleton {
+  background: linear-gradient(90deg, #0F172A 25%, #1E293B 50%, #0F172A 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+.live-dot::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1px solid #3B82F6;
+  animation: pulse-ring 1.4s ease-out infinite;
+}
+
+.cursor-blink::after {
+  content: '▋';
+  animation: blink 1s step-end infinite;
+  color: #3B82F6;
+  font-size: 10px;
+  margin-left: 1px;
+}

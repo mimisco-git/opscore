@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { submitHumanDecision } from '../lib/api'
+import { sounds } from '../lib/audio'
 
 export default function HumanDecisionPanel({ incident, onDecisionMade }) {
   const [selected, setSelected] = useState(null)
@@ -7,119 +8,96 @@ export default function HumanDecisionPanel({ incident, onDecisionMade }) {
   const [submitting, setSubmitting] = useState(false)
 
   if (!incident || incident.status !== 'awaiting_human') return null
-
   const options = incident.resolution_options || []
 
   const handleSubmit = async () => {
-    if (!selected) return
-    setSubmitting(true)
-    try {
-      await submitHumanDecision(incident.incident_id, selected, notes)
-      onDecisionMade?.()
-    } catch (e) {
-      console.error(e)
-    } finally {
-      setSubmitting(false)
-    }
+    if (!selected) return; sounds.resolve(); setSubmitting(true)
+    try { await submitHumanDecision(incident.incident_id, selected, notes); onDecisionMade?.() }
+    catch (_) {} finally { setSubmitting(false) }
   }
 
   return (
-    <div className="bg-panel border-2 border-warn/60 rounded-lg p-5 glow-warn animate-fade-in">
-      <div className="flex items-center gap-3 mb-4">
-        <span className="text-2xl">🚨</span>
-        <div>
-          <h3 className="font-medium text-text">Human Decision Required</h3>
-          <p className="text-xs text-muted">
-            All agents have completed analysis. Full context is available below.
-            Select a resolution option to proceed.
-          </p>
+    <div className="rounded-xl border animate-fadeup glow-amber"
+      style={{ borderColor:'rgba(251,191,36,0.22)', background:'rgba(251,191,36,0.03)' }}>
+      <div className="flex items-center justify-between px-5 py-3 border-b"
+        style={{ borderColor:'rgba(251,191,36,0.12)', background:'rgba(251,191,36,0.04)' }}>
+        <div className="flex items-center gap-2.5">
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+            <path d="M7.5 1.5L13.5 12H1.5L7.5 1.5z" stroke="#FBBF24" strokeWidth="1.4" strokeLinejoin="round"/>
+            <path d="M7.5 6v3.5" stroke="#FBBF24" strokeWidth="1.4" strokeLinecap="round"/>
+            <circle cx="7.5" cy="11" r="0.9" fill="#FBBF24"/>
+          </svg>
+          <span className="text-sm font-bold" style={{ color:'#FDE68A' }}>Human Decision Required</span>
         </div>
-        <span className="ml-auto text-xs font-mono text-warn border border-warn/40 px-2 py-1 rounded animate-pulse">
+        <span className="text-2xs font-bold px-2.5 py-1 rounded-md border animate-pulse"
+          style={{ color:'#FBBF24', borderColor:'rgba(251,191,36,0.3)', background:'rgba(251,191,36,0.1)', letterSpacing:'0.08em' }}>
           AWAITING INPUT
         </span>
       </div>
 
-      {/* Agent context summary */}
-      <div className="grid grid-cols-3 gap-2 mb-4">
-        {[
-          { label: 'Root Cause', value: incident.diagnosis_result?.analysis?.split('\n')[0] || 'See log' },
-          { label: 'Revenue Impact', value: incident.impact_result?.analysis?.match(/\$[\d,k]+\/minute/)?.[0] || 'See log' },
-          { label: 'SLA Risk', value: incident.impact_result?.analysis?.includes('SLA breach: YES') ? 'BREACH RISK' : 'Monitored' },
-        ].map(({ label, value }) => (
-          <div key={label} className="bg-bg rounded p-3 border border-border">
-            <p className="text-xs text-muted mb-1">{label}</p>
-            <p className="text-xs font-mono text-text truncate">{value}</p>
-          </div>
-        ))}
-      </div>
+      <div className="p-5">
+        <div className="grid grid-cols-3 gap-3 mb-5">
+          {[
+            { label:'Root Cause', val:incident.diagnosis_result?.analysis?.split('\n').find(l => l.trim() && !l.includes(':')) || 'See feed' },
+            { label:'Revenue Impact', val:incident.impact_result?.analysis?.match(/\$[\d,]+\/minute/)?.[0] || 'See feed' },
+            { label:'SLA Status', val:incident.impact_result?.analysis?.includes('SLA breach: YES') ? 'BREACH RISK' : 'Monitored' },
+          ].map(({ label, val }) => (
+            <div key={label} className="rounded-lg p-3 border" style={{ background:'rgba(0,0,0,0.25)', borderColor:'rgba(251,191,36,0.1)' }}>
+              <p className="text-2xs font-bold tracking-wider mb-1.5" style={{ color:'#4A5568', letterSpacing:'0.08em' }}>{label.toUpperCase()}</p>
+              <p className="text-xs font-semibold truncate" style={{ color:'#FDE68A' }}>{val}</p>
+            </div>
+          ))}
+        </div>
 
-      {/* Resolution options */}
-      <div className="space-y-2 mb-4">
-        <p className="text-xs text-muted uppercase tracking-wider">Select Resolution Option</p>
-        {options.length > 0 ? options.map((opt) => (
-          <button
-            key={opt.id}
-            onClick={() => setSelected(`approve_option_${opt.id}`)}
-            className={`
-              w-full text-left p-3 rounded border transition-all
-              ${selected === `approve_option_${opt.id}`
-                ? 'border-accent bg-cyan-950/50 text-accent'
-                : 'border-border bg-bg text-text hover:border-accent/50'}
-            `}
-          >
-            <div className="flex items-start gap-2">
-              <span className={`w-4 h-4 rounded-full border-2 mt-0.5 flex-shrink-0 transition-colors
-                ${selected === `approve_option_${opt.id}` ? 'border-accent bg-accent' : 'border-muted'}`} />
-              <div>
-                <p className="text-sm font-mono font-medium">{opt.label}</p>
-                {opt.description && (
-                  <p className="text-xs text-muted mt-1">{opt.description}</p>
-                )}
-              </div>
+        <p className="text-2xs font-bold tracking-wider mb-2.5" style={{ color:'#3D4557', letterSpacing:'0.1em' }}>SELECT RESOLUTION OPTION</p>
+        <div className="space-y-2 mb-4">
+          {options.length > 0 ? options.map(opt => {
+            const val = `approve_option_${opt.id}`, isSel = selected === val
+            return (
+              <button key={opt.id} onClick={() => { setSelected(val); sounds.click() }}
+                className="w-full text-left p-3.5 rounded-xl border transition-all duration-150"
+                style={{ borderColor:isSel ? '#4F8EF7' : 'rgba(255,255,255,0.08)', background:isSel ? 'rgba(79,142,247,0.1)' : 'rgba(0,0,0,0.2)', boxShadow:isSel ? '0 0 16px rgba(79,142,247,0.15)' : 'none' }}>
+                <div className="flex items-start gap-3">
+                  <div className="mt-0.5 w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center transition-all"
+                    style={{ borderColor:isSel ? '#4F8EF7' : 'rgba(255,255,255,0.2)', background:isSel ? '#4F8EF7' : 'transparent' }}>
+                    {isSel && <div className="w-1.5 h-1.5 rounded-full" style={{ background:'#0A0A0F' }} />}
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold" style={{ color:'#E8EDF5', fontFamily:'"JetBrains Mono",monospace' }}>{opt.label}</p>
+                    {opt.description && <p className="text-xs font-medium mt-1 leading-relaxed" style={{ color:'#7A8499' }}>{opt.description}</p>}
+                  </div>
+                </div>
+              </button>
+            )
+          }) : (
+            <button onClick={() => { setSelected('approve_option_a'); sounds.click() }}
+              className="w-full text-left p-3.5 rounded-xl border transition-all"
+              style={{ borderColor:selected==='approve_option_a' ? '#4F8EF7' : 'rgba(255,255,255,0.08)', background:selected==='approve_option_a' ? 'rgba(79,142,247,0.1)' : 'rgba(0,0,0,0.2)' }}>
+              <span className="text-sm font-semibold" style={{ color:'#E8EDF5' }}>Execute recommended resolution</span>
+            </button>
+          )}
+          <button onClick={() => { setSelected('escalate_further'); sounds.click() }}
+            className="w-full text-left p-3.5 rounded-xl border transition-all"
+            style={{ borderColor:selected==='escalate_further' ? '#F87171' : 'rgba(255,255,255,0.08)', background:selected==='escalate_further' ? 'rgba(248,113,113,0.08)' : 'rgba(0,0,0,0.2)' }}>
+            <div className="flex items-center gap-2">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <path d="M6 10V2M3 5l3-3 3 3" stroke={selected==='escalate_further' ? '#F87171' : 'rgba(248,113,113,0.4)'} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              <span className="text-sm font-semibold" style={{ color:selected==='escalate_further' ? '#F87171' : 'rgba(248,113,113,0.5)' }}>Escalate further up the chain</span>
             </div>
           </button>
-        )) : (
-          <button
-            onClick={() => setSelected('approve_option_a')}
-            className={`w-full text-left p-3 rounded border transition-all
-              ${selected === 'approve_option_a' ? 'border-accent bg-cyan-950/50' : 'border-border bg-bg hover:border-accent/50'}`}
-          >
-            <span className="text-sm font-mono">Execute recommended resolution</span>
-          </button>
-        )}
+        </div>
 
-        <button
-          onClick={() => setSelected('escalate_further')}
-          className={`w-full text-left p-3 rounded border transition-all
-            ${selected === 'escalate_further' ? 'border-warn bg-orange-950/50 text-warn' : 'border-border bg-bg text-muted hover:border-warn/50'}`}
-        >
-          <div className="flex items-center gap-2">
-            <span className="text-warn">↑</span>
-            <span className="text-sm font-mono">Escalate further up the chain</span>
-          </div>
+        <textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Add notes for post-mortem record (optional)..."
+          className="w-full rounded-xl px-4 py-3 text-xs font-medium resize-none h-14 mb-4 focus:outline-none"
+          style={{ background:'rgba(0,0,0,0.25)', border:'1px solid rgba(255,255,255,0.08)', color:'#7A8499', fontFamily:'"JetBrains Mono",monospace' }}/>
+
+        <button onClick={handleSubmit} disabled={!selected||submitting}
+          className={`w-full py-3 rounded-xl text-sm font-bold tracking-wide transition-all disabled:opacity-40 ${selected&&!submitting ? 'btn-primary' : ''}`}
+          style={!selected||submitting ? { background:'rgba(255,255,255,0.04)', color:'#4A5568', border:'1px solid rgba(255,255,255,0.08)' } : { letterSpacing:'0.05em' }}>
+          {submitting ? 'Submitting decision...' : 'Confirm Decision via Band'}
         </button>
       </div>
-
-      {/* Notes */}
-      <textarea
-        value={notes}
-        onChange={(e) => setNotes(e.target.value)}
-        placeholder="Optional: add notes for post-mortem record..."
-        className="w-full bg-bg border border-border rounded p-2 text-sm text-text placeholder-muted resize-none h-16 mb-3 font-mono text-xs focus:outline-none focus:border-accent/50"
-      />
-
-      <button
-        onClick={handleSubmit}
-        disabled={!selected || submitting}
-        className={`
-          w-full py-2.5 rounded font-medium text-sm transition-all
-          ${selected && !submitting
-            ? 'bg-accent text-bg hover:bg-accent/90 glow-accent'
-            : 'bg-surface text-muted cursor-not-allowed border border-border'}
-        `}
-      >
-        {submitting ? 'Submitting...' : 'Confirm Decision via Band'}
-      </button>
     </div>
   )
 }

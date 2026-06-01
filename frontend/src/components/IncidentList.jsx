@@ -1,51 +1,45 @@
-import { SEVERITY_COLORS, STATUS_LABELS } from '../lib/api'
+import { SEVERITY, STATUS_LABEL } from '../lib/api'
+
+function timeAgo(ts) {
+  const d = Math.floor(Date.now() / 1000 - ts)
+  if (d < 60) return `${d}s ago`
+  if (d < 3600) return `${Math.floor(d/60)}m ago`
+  return `${Math.floor(d/3600)}h ago`
+}
 
 export default function IncidentList({ incidents, selectedId, onSelect }) {
-  if (!incidents || incidents.length === 0) {
-    return (
-      <div className="flex items-center justify-center h-24 text-muted text-xs font-mono">
-        No incidents yet
-      </div>
-    )
-  }
-
+  if (!incidents?.length) return (
+    <div className="flex flex-col items-center justify-center py-8 gap-2">
+      <span className="text-xs font-bold tracking-widest" style={{ color:'#3D4557', letterSpacing:'0.1em' }}>NO INCIDENTS</span>
+    </div>
+  )
   return (
-    <div className="space-y-1">
-      {incidents.map((inc) => (
-        <button
-          key={inc.incident_id}
-          onClick={() => onSelect(inc.incident_id)}
-          className={`
-            w-full text-left p-3 rounded border transition-all
-            ${selectedId === inc.incident_id
-              ? 'border-accent/60 bg-cyan-950/30'
-              : 'border-border bg-bg hover:border-border/80'}
-          `}
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-text truncate">{inc.title}</p>
-              <p className={`text-xs font-mono mt-0.5 ${SEVERITY_COLORS[inc.severity] || 'text-muted'}`}>
-                {inc.severity?.toUpperCase()}
-              </p>
+    <div className="space-y-0.5">
+      {incidents.map((inc) => {
+        const sev = SEVERITY[inc.severity] || SEVERITY.medium
+        const isSel = selectedId === inc.incident_id
+        return (
+          <button key={inc.incident_id} onClick={() => onSelect(inc.incident_id)}
+            className="w-full text-left p-3 rounded-lg transition-all duration-150"
+            style={{ background: isSel ? 'rgba(79,142,247,0.1)' : 'transparent', border:`1px solid ${isSel ? 'rgba(79,142,247,0.25)' : 'transparent'}` }}
+            onMouseOver={e => { if (!isSel) e.currentTarget.style.background='rgba(255,255,255,0.03)' }}
+            onMouseOut={e => { if (!isSel) e.currentTarget.style.background='transparent' }}
+          >
+            <div className="flex items-start justify-between gap-2 mb-1">
+              <span className="text-sm font-semibold leading-tight truncate" style={{ color:'#E8EDF5' }}>{inc.title}</span>
+              <span className="shrink-0 w-2 h-2 rounded-full mt-1" style={{ background:sev.color }} />
             </div>
-            <div className="flex flex-col items-end gap-1">
-              <span className={`
-                text-xs font-mono px-1.5 py-0.5 rounded
-                ${inc.resolved ? 'text-success bg-green-950/50' : 'text-accent bg-cyan-950/50'}
-              `}>
-                {inc.resolved ? 'closed' : 'active'}
-              </span>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium truncate" style={{ color:'#4A5568' }}>{STATUS_LABEL[inc.status] || inc.status}</span>
+              <span className="text-2xs font-semibold shrink-0 ml-2" style={{ fontFamily:'"JetBrains Mono",monospace', color:'#3D4557' }}>{timeAgo(inc.created_at)}</span>
             </div>
-          </div>
-          <p className="text-xs text-muted mt-1 truncate">
-            {STATUS_LABELS[inc.status] || inc.status}
-          </p>
-          <p className="text-xs text-muted/60 font-mono mt-1">
-            #{inc.incident_id}
-          </p>
-        </button>
-      ))}
+            <div className="flex items-center gap-2 mt-1">
+              <span className="text-2xs font-semibold" style={{ fontFamily:'"JetBrains Mono",monospace', color:'#3D4557' }}>#{inc.incident_id}</span>
+              {inc.resolved && <span className="text-2xs font-bold px-1.5 py-0.5 rounded" style={{ color:'#34D399', border:'1px solid rgba(52,211,153,0.25)', letterSpacing:'0.05em' }}>RESOLVED</span>}
+            </div>
+          </button>
+        )
+      })}
     </div>
   )
 }
